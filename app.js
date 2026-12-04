@@ -232,7 +232,7 @@ function switchView(view) {
   document.querySelectorAll('[data-view]').forEach(button => button.classList.toggle('active', button.dataset.view === view));
   document.getElementById(`${view}View`).classList.add('active');
 
-  const titles = { today: 'Good morning, Alex', calendar: 'Family calendar', chores: 'Family chores', shopping: 'Shopping list', chat: 'Family chat' };
+  const titles = { today: 'The State Members', calendar: 'The State Members', chores: 'The State Members', shopping: 'The State Members', chat: 'The State Members chat' };
   document.getElementById('pageTitle').textContent = titles[view];
 }
 

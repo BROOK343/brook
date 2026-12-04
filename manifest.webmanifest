@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Kinfolk Family",
-  "short_name": "Kinfolk",
-  "description": "A shared calendar, chore, shopping, and family chat app.",
+  "name": "The State Members",
+  "short_name": "State Members",
+  "description": "A private chat space for family members.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
