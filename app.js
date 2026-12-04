@@ -57,6 +57,18 @@ function closeAuthModal() {
   document.getElementById('authBackdrop')?.setAttribute('aria-hidden', 'true');
 }
 
+function updateAccountButton() {
+  const button = document.getElementById('signInButton');
+  if (!button) return;
+  if (currentUser) {
+    button.textContent = 'Account';
+    button.classList.add('logged-in');
+  } else {
+    button.textContent = 'Sign in';
+    button.classList.remove('logged-in');
+  }
+}
+
 function openFamilyModal() {
   if (!currentUser) {
     openAuthModal();
@@ -115,11 +127,15 @@ async function initializeSupabaseAuth() {
   if (!supabaseClient) return;
   const session = await supabaseClient.auth.getSession();
   currentUser = session.data.session?.user || null;
+  updateAccountButton();
   supabaseClient.auth.onAuthStateChange((_event, nextSession) => {
     currentUser = nextSession?.user || null;
     if (currentUser) {
       closeAuthModal();
+      updateAccountButton();
       selectFamilyForUser();
+    } else {
+      updateAccountButton();
     }
   });
   if (currentUser) await selectFamilyForUser();
@@ -345,12 +361,14 @@ document.getElementById('nextMonth').addEventListener('click', () => { calendarD
 document.getElementById('currentMonth').addEventListener('click', () => { calendarDate = new Date(today.getFullYear(), today.getMonth(), 1); renderCalendar(); });
 
 document.getElementById('familySwitcher').addEventListener('click', openFamilyModal);
+document.getElementById('signInButton').addEventListener('click', openAuthModal);
+document.getElementById('profileButton').addEventListener('click', openAuthModal);
 
 document.getElementById('authSwitch').addEventListener('click', () => {
   signupMode = !signupMode;
-  document.getElementById('authTitle').textContent = signupMode ? 'Create your Kinfolk account' : 'Welcome to your family';
+  document.getElementById('authTitle').textContent = signupMode ? 'Create your State Members account' : 'Welcome to The State Members';
   document.getElementById('authSubmit').textContent = signupMode ? 'Create account' : 'Sign in';
-  document.getElementById('authSwitch').textContent = signupMode ? 'Already have an account? Sign in' : 'New to Kinfolk? Create an account';
+  document.getElementById('authSwitch').textContent = signupMode ? 'Already have an account? Sign in' : 'New to The State Members? Create an account';
   document.getElementById('authName').style.display = signupMode ? '' : 'none';
   document.getElementById('authError').textContent = '';
 });

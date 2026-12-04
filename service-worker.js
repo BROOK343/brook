@@ -1,4 +1,4 @@
-const CACHE_NAME = 'state-members-v1';
+const CACHE_NAME = 'state-members-v2';
 const APP_FILES = ['./', './index.html', './styles.css', './app.js', './supabase-config.js', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', event => {

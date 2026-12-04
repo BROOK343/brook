@@ -52,7 +52,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .topbar { height: 104px; padding: 24px 38px 18px; display: flex; align-items: center; border-bottom: 1px solid var(--line); background: rgba(251,250,247,.96); }
 .topbar h1 { margin: 3px 0 0; font-family: Georgia, serif; font-size: 27px; line-height: 1.1; }
 .eyebrow, .section-kicker { margin: 0; color: var(--muted); font-size: 11px; font-weight: 750; text-transform: uppercase; letter-spacing: 1.2px; }
-.top-actions { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.top-actions { margin-left: auto; display: flex; align-items: center; gap: 10px; }.signin-button { height: 38px; border: 1px solid var(--green); border-radius: 6px; background: white; color: var(--green-dark); padding: 0 13px; font-size: 13px; font-weight: 750; }.signin-button.logged-in { background: var(--green); color: white; }
 .icon-button, .avatar-button { position: relative; width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 50%; background: white; color: var(--ink); display: grid; place-items: center; }
 .icon-button.small { width: 34px; height: 34px; }.icon-button.small svg { width: 16px; }
 .notification-dot { position: absolute; right: 8px; top: 7px; width: 7px; height: 7px; border-radius: 50%; background: var(--rose); border: 1.5px solid white; }
