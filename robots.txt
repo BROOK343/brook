@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://brook343.github.io/brook/sitemap.xml
