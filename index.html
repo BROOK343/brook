@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#557a62">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>Kinfolk Family</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <aside class="sidebar" aria-label="Primary navigation">
+    <a class="brand" href="#" aria-label="Kinfolk home">
+      <span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.35-7-10a4 4 0 0 1 7-2.65A4 4 0 0 1 19 11c0 5.65-7 10-7 10Z"/></svg></span>
+      <span>kinfolk</span>
+    </a>
+
+    <nav class="nav-list">
+      <button class="nav-item active" data-view="today"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 9h18"/></svg><span>Today</span></button>
+      <button class="nav-item" data-view="calendar"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 9h18M8 13h3M8 17h3M14 13h3M14 17h3"/></svg><span>Calendar</span></button>
+      <button class="nav-item" data-view="chores"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m7 12 3 3 7-7"/></svg><span>Chores</span></button>
+      <button class="nav-item" data-view="shopping"><svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/><path d="M3 4h2l2.4 11.2A2 2 0 0 0 9.35 17h8.9a2 2 0 0 0 1.95-1.55L21 9H6"/></svg><span>Shopping</span></button>
+      <button class="nav-item" data-view="chat"><svg viewBox="0 0 24 24"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4Z"/><path d="M8 10h.01M12 10h.01M16 10h.01"/></svg><span>Chat</span><span class="nav-badge">3</span></button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <button class="family-switcher" id="familySwitcher"><span class="family-icon">B</span><span><b>The Brooks</b><small>4 members</small></span><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
+    </div>
+  </aside>
+
+  <main class="main-shell">
+    <header class="topbar">
+      <button class="menu-button" id="menuButton" aria-label="Open navigation"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      <div>
+        <p class="eyebrow" id="todayDate">Friday, December 4</p>
+        <h1 id="pageTitle">Good morning, Alex</h1>
+      </div>
+      <div class="top-actions">
+        <button class="icon-button" aria-label="Notifications"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span class="notification-dot"></span></button>
+        <button class="avatar-button" aria-label="Open profile"><span class="avatar avatar-alex">A</span></button>
+      </div>
+    </header>
+
+    <section class="view active" id="todayView">
+      <div class="dashboard-grid">
+        <div class="left-column">
+          <section class="panel agenda-panel">
+            <div class="panel-heading"><div><p class="section-kicker">Your day</p><h2>Today's plans</h2></div><button class="text-button" data-open-modal="event">+ Add event</button></div>
+            <div class="agenda-list" id="agendaList"></div>
+          </section>
+
+          <section class="panel tasks-panel">
+            <div class="panel-heading"><div><p class="section-kicker">Keep it moving</p><h2>Chores</h2></div><button class="text-button" data-view-link="chores">View all</button></div>
+            <div class="task-list" id="todayTasks"></div>
+          </section>
+        </div>
+
+        <div class="right-column">
+          <section class="panel shopping-panel">
+            <div class="panel-heading"><div><p class="section-kicker">This week</p><h2>Shopping list</h2></div><button class="icon-button small" data-view-link="shopping" aria-label="Open shopping list"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button></div>
+            <div class="shopping-preview" id="shoppingPreview"></div>
+          </section>
+
+          <section class="panel chat-preview-panel">
+            <div class="panel-heading"><div><p class="section-kicker">Family</p><h2>Recent chat</h2></div><button class="icon-button small" data-view-link="chat" aria-label="Open chat"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button></div>
+            <div class="chat-preview" id="chatPreview"></div>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="calendarView">
+      <div class="panel calendar-panel">
+        <div class="calendar-toolbar">
+          <div><p class="section-kicker">Family schedule</p><h2 id="calendarMonth">December 2026</h2></div>
+          <div class="calendar-actions"><button class="icon-button" id="prevMonth" aria-label="Previous month"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><button class="today-button" id="currentMonth">Today</button><button class="icon-button" id="nextMonth" aria-label="Next month"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button><button class="primary-button" data-open-modal="event">+ Event</button></div>
+        </div>
+        <div class="weekday-row"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+        <div class="calendar-grid" id="calendarGrid"></div>
+      </div>
+    </section>
+
+    <section class="view" id="choresView">
+      <div class="panel chores-panel">
+        <div class="panel-heading"><div><p class="section-kicker">At home</p><h2>Family chores</h2></div><button class="primary-button" data-open-modal="chore">+ Add chore</button></div>
+        <div class="filter-row"><button class="filter-button active" data-chore-filter="all">All</button><button class="filter-button" data-chore-filter="open">To do</button><button class="filter-button" data-chore-filter="done">Done</button></div>
+        <div class="full-task-list" id="fullTaskList"></div>
+      </div>
+    </section>
+
+    <section class="view" id="shoppingView">
+      <div class="shopping-layout">
+        <section class="panel shopping-full-panel">
+          <div class="panel-heading"><div><p class="section-kicker">Groceries</p><h2>Shopping list</h2></div><button class="primary-button" data-open-modal="shopping">+ Add item</button></div>
+          <div class="shopping-list" id="shoppingList"></div>
+        </section>
+        <aside class="panel shopping-summary">
+          <p class="section-kicker">Quick estimate</p><div class="summary-count"><strong id="shoppingCount">0</strong><span>items remaining</span></div>
+          <div class="progress-track"><span id="shoppingProgress"></span></div>
+          <p class="summary-copy">You’re making this week simpler, one item at a time.</p>
+        </aside>
+      </div>
+    </section>
+
+    <section class="view" id="chatView">
+      <div class="panel chat-panel">
+        <header class="chat-header"><div><p class="section-kicker">Family room</p><h2>Family chat</h2></div><div class="member-stack"><span class="avatar avatar-alex">A</span><span class="avatar avatar-maya">M</span><span class="avatar avatar-leo">L</span><span class="avatar avatar-nora">N</span></div></header>
+        <div class="messages" id="messages"></div>
+        <form class="message-form" id="messageForm"><input id="messageInput" aria-label="Message" placeholder="Write a message..." autocomplete="off"><button class="send-button" aria-label="Send message"><svg viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></button></form>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="modalBackdrop" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-heading"><h2 id="modalTitle">Add item</h2><button class="icon-button small" id="closeModal" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+      <form id="modalForm">
+        <div id="modalFields"></div>
+        <button class="primary-button modal-submit" type="submit">Save</button>
+      </form>
+    </div>
+  </div>
+
+  <nav class="mobile-nav" aria-label="Mobile navigation">
+    <button class="active" data-view="today"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 9h18"/></svg><span>Today</span></button>
+    <button data-view="calendar"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 9h18"/></svg><span>Calendar</span></button>
+    <button data-view="chores"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m7 12 3 3 7-7"/></svg><span>Chores</span></button>
+    <button data-view="shopping"><svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/><path d="M3 4h2l2.4 11.2A2 2 0 0 0 9.35 17h8.9a2 2 0 0 0 1.95-1.55L21 9H6"/></svg><span>Shop</span></button>
+  </nav>
+
+  <script src="app.js"></script>
+</body>
+</html>
