@@ -131,6 +131,35 @@
     <button data-view="shopping"><svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/><path d="M3 4h2l2.4 11.2A2 2 0 0 0 9.35 17h8.9a2 2 0 0 0 1.95-1.55L21 9H6"/></svg><span>Shop</span></button>
   </nav>
 
+  <div class="auth-backdrop" id="authBackdrop" aria-hidden="true">
+    <div class="auth-modal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+      <div class="auth-brand"><span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.35-7-10a4 4 0 0 1 7-2.65A4 4 0 0 1 19 11c0 5.65-7 10-7 10Z"/></svg></span><b>Kinfolk</b></div>
+      <h2 id="authTitle">Welcome to your family</h2>
+      <p class="auth-copy">Sign in to share plans, chores, shopping, and chat.</p>
+      <form id="authForm" class="auth-form">
+        <label>Display name<input id="authName" autocomplete="name" placeholder="Alex Brooks"></label>
+        <label>Email<input id="authEmail" type="email" required autocomplete="email" placeholder="you@example.com"></label>
+        <label>Password<input id="authPassword" type="password" required minlength="6" autocomplete="current-password" placeholder="At least 6 characters"></label>
+        <button class="primary-button" id="authSubmit" type="submit">Sign in</button>
+      </form>
+      <button class="auth-switch" id="authSwitch" type="button">New to Kinfolk? Create an account</button>
+      <button class="auth-switch" id="authClose" type="button">Continue as preview</button>
+      <p class="auth-error" id="authError"></p>
+    </div>
+  </div>
+
+  <div class="family-backdrop" id="familyBackdrop" aria-hidden="true">
+    <div class="family-modal" role="dialog" aria-modal="true">
+      <div class="modal-heading"><h2>Your family</h2><button class="icon-button small" id="familyClose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+      <form id="createFamilyForm" class="family-form"><label>Family name<input id="familyName" required value="The Brooks"></label><button class="primary-button" type="submit">Create family</button></form>
+      <div class="family-divider"><span>or</span></div>
+      <form id="joinFamilyForm" class="family-form"><label>Invite code<input id="familyCode" required placeholder="AB12CD34"></label><button class="text-button" type="submit">Join family</button></form>
+      <p class="auth-error" id="familyError"></p>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

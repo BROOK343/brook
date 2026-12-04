@@ -39,6 +39,92 @@ function saveState() {
   localStorage.setItem('kinfolk-state', JSON.stringify(state));
 }
 
+const supabaseConfig = window.KINFOLK_SUPABASE || {};
+const supabaseClient = window.supabase && supabaseConfig.url
+  ? window.supabase.createClient(supabaseConfig.url, supabaseConfig.publishableKey)
+  : null;
+let currentUser = null;
+let currentFamilyId = null;
+let signupMode = false;
+
+function openAuthModal() {
+  document.getElementById('authBackdrop')?.classList.add('open');
+  document.getElementById('authBackdrop')?.setAttribute('aria-hidden', 'false');
+}
+
+function closeAuthModal() {
+  document.getElementById('authBackdrop')?.classList.remove('open');
+  document.getElementById('authBackdrop')?.setAttribute('aria-hidden', 'true');
+}
+
+function openFamilyModal() {
+  if (!currentUser) {
+    openAuthModal();
+    return;
+  }
+  document.getElementById('familyBackdrop')?.classList.add('open');
+  document.getElementById('familyBackdrop')?.setAttribute('aria-hidden', 'false');
+}
+
+function closeFamilyModal() {
+  document.getElementById('familyBackdrop')?.classList.remove('open');
+  document.getElementById('familyBackdrop')?.setAttribute('aria-hidden', 'true');
+}
+
+async function loadFamilyData() {
+  if (!supabaseClient || !currentFamilyId) return;
+  const [events, chores, shopping, messages] = await Promise.all([
+    supabaseClient.from('events').select('*').eq('family_id', currentFamilyId).order('event_date'),
+    supabaseClient.from('chores').select('*').eq('family_id', currentFamilyId).order('created_at'),
+    supabaseClient.from('shopping_items').select('*').eq('family_id', currentFamilyId).order('created_at'),
+    supabaseClient.from('messages').select('*').eq('family_id', currentFamilyId).order('created_at')
+  ]);
+
+  if (!events.error) state.events = (events.data || []).map(item => {
+    const date = new Date(item.event_date);
+    const hour = date.getHours();
+    const period = hour >= 12 ? 'PM' : 'AM';
+    const displayHour = hour % 12 || 12;
+    return { id: item.id, date: date.toISOString(), time: `${displayHour}:${String(date.getMinutes()).padStart(2, '0')} ${period}`, title: item.title, location: item.location || 'Location TBD', color: item.color || 'green', people: ['Alex'] };
+  });
+  if (!chores.error) state.chores = (chores.data || []).map(item => ({ id: item.id, name: item.name, due: item.due || 'Due soon', person: 'Alex', done: item.done }));
+  if (!shopping.error) state.shopping = (shopping.data || []).map(item => ({ id: item.id, name: item.name, checked: item.checked }));
+  if (!messages.error) state.messages = (messages.data || []).map(item => {
+    const date = new Date(item.created_at);
+    return { name: 'Family member', text: item.text, time: date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }), person: 'alex', mine: item.sender_id === currentUser.id };
+  });
+
+  saveState();
+  renderToday(); renderCalendar(); renderChores(); renderShopping(); renderChat();
+}
+
+async function selectFamilyForUser() {
+  if (!supabaseClient || !currentUser) return;
+  const membership = await supabaseClient.from('family_members').select('family_id, families(name,invite_code)').eq('user_id', currentUser.id).limit(1).maybeSingle();
+  if (!membership.error && membership.data) {
+    currentFamilyId = membership.data.family_id;
+    const familyName = membership.data.families?.name;
+    if (familyName) document.querySelector('.family-switcher b').textContent = familyName;
+    await loadFamilyData();
+  } else {
+    openFamilyModal();
+  }
+}
+
+async function initializeSupabaseAuth() {
+  if (!supabaseClient) return;
+  const session = await supabaseClient.auth.getSession();
+  currentUser = session.data.session?.user || null;
+  supabaseClient.auth.onAuthStateChange((_event, nextSession) => {
+    currentUser = nextSession?.user || null;
+    if (currentUser) {
+      closeAuthModal();
+      selectFamilyForUser();
+    }
+  });
+  if (currentUser) await selectFamilyForUser();
+}
+
 const avatarClass = { Alex: 'avatar-alex', Maya: 'avatar-maya', Leo: 'avatar-leo', Nora: 'avatar-nora' };
 const avatarLetter = { Alex: 'A', Maya: 'M', Leo: 'L', Nora: 'N' };
 
@@ -205,7 +291,7 @@ document.addEventListener('click', event => {
   }
 });
 
-document.getElementById('modalForm').addEventListener('submit', event => {
+document.getElementById('modalForm').addEventListener('submit', async event => {
   event.preventDefault();
   if (modalType === 'event') {
     const date = new Date(`${document.getElementById('eventDate').value}T12:00:00`);
@@ -213,19 +299,28 @@ document.getElementById('modalForm').addEventListener('submit', event => {
     const [hour, minute] = timeValue.split(':').map(Number);
     const period = hour >= 12 ? 'PM' : 'AM';
     const displayHour = hour % 12 || 12;
-    state.events.push({ date: date.toISOString(), time: `${displayHour}:${String(minute).padStart(2, '0')} ${period}`, title: document.getElementById('eventTitle').value, location: document.getElementById('eventLocation').value || 'Location TBD', color: 'blue', people: ['Alex'] });
+    const title = document.getElementById('eventTitle').value;
+    const location = document.getElementById('eventLocation').value || 'Location TBD';
+    state.events.push({ date: date.toISOString(), time: `${displayHour}:${String(minute).padStart(2, '0')} ${period}`, title, location, color: 'blue', people: ['Alex'] });
+    if (supabaseClient && currentFamilyId) await supabaseClient.from('events').insert({ family_id: currentFamilyId, title, event_date: date.toISOString(), location, color: 'blue', created_by: currentUser?.id });
   } else if (modalType === 'chore') {
-    state.chores.push({ id: Date.now(), name: document.getElementById('choreName').value, due: document.getElementById('choreDue').value || 'Due soon', person: document.getElementById('chorePerson').value, done: false });
+    const name = document.getElementById('choreName').value;
+    const due = document.getElementById('choreDue').value || 'Due soon';
+    const person = document.getElementById('chorePerson').value;
+    state.chores.push({ id: Date.now(), name, due, person, done: false });
+    if (supabaseClient && currentFamilyId) await supabaseClient.from('chores').insert({ family_id: currentFamilyId, name, due, done: false });
   } else {
-    state.shopping.push({ id: Date.now(), name: document.getElementById('shoppingName').value, checked: false });
+    const name = document.getElementById('shoppingName').value;
+    state.shopping.push({ id: Date.now(), name, checked: false });
+    if (supabaseClient && currentFamilyId) await supabaseClient.from('shopping_items').insert({ family_id: currentFamilyId, name, checked: false, created_by: currentUser?.id });
   }
-  saveState(); closeModal(); renderToday(); renderCalendar(); renderChores(); renderShopping();
+  saveState(); closeModal(); if (currentFamilyId) await loadFamilyData(); else { renderToday(); renderCalendar(); renderChores(); renderShopping(); }
 });
 
 document.getElementById('closeModal').addEventListener('click', closeModal);
 modalBackdrop.addEventListener('click', event => { if (event.target === modalBackdrop) closeModal(); });
 
-document.getElementById('messageForm').addEventListener('submit', event => {
+document.getElementById('messageForm').addEventListener('submit', async event => {
   event.preventDefault();
   const input = document.getElementById('messageInput');
   const text = input.value.trim();
@@ -233,6 +328,10 @@ document.getElementById('messageForm').addEventListener('submit', event => {
   const now = new Date();
   state.messages.push({ name: 'Alex', text, time: now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }), person: 'alex', mine: true });
   input.value = ''; saveState(); renderChat(); renderToday();
+  if (supabaseClient && currentFamilyId) {
+    await supabaseClient.from('messages').insert({ family_id: currentFamilyId, sender_id: currentUser?.id, text });
+    await loadFamilyData();
+  }
 });
 
 document.querySelectorAll('[data-chore-filter]').forEach(button => button.addEventListener('click', () => {
@@ -245,11 +344,92 @@ document.getElementById('prevMonth').addEventListener('click', () => { calendarD
 document.getElementById('nextMonth').addEventListener('click', () => { calendarDate = new Date(calendarDate.getFullYear(), calendarDate.getMonth() + 1, 1); renderCalendar(); });
 document.getElementById('currentMonth').addEventListener('click', () => { calendarDate = new Date(today.getFullYear(), today.getMonth(), 1); renderCalendar(); });
 
+document.getElementById('familySwitcher').addEventListener('click', openFamilyModal);
+
+document.getElementById('authSwitch').addEventListener('click', () => {
+  signupMode = !signupMode;
+  document.getElementById('authTitle').textContent = signupMode ? 'Create your Kinfolk account' : 'Welcome to your family';
+  document.getElementById('authSubmit').textContent = signupMode ? 'Create account' : 'Sign in';
+  document.getElementById('authSwitch').textContent = signupMode ? 'Already have an account? Sign in' : 'New to Kinfolk? Create an account';
+  document.getElementById('authName').style.display = signupMode ? '' : 'none';
+  document.getElementById('authError').textContent = '';
+});
+
+document.getElementById('authClose').addEventListener('click', closeAuthModal);
+document.getElementById('familyClose').addEventListener('click', closeFamilyModal);
+
+document.getElementById('authForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!supabaseClient) return;
+  const email = document.getElementById('authEmail').value.trim();
+  const password = document.getElementById('authPassword').value;
+  const displayName = document.getElementById('authName').value.trim();
+  document.getElementById('authError').textContent = 'Please wait...';
+  const result = signupMode
+    ? await supabaseClient.auth.signUp({ email, password, options: { data: { display_name: displayName } } })
+    : await supabaseClient.auth.signInWithPassword({ email, password });
+  if (result.error) {
+    document.getElementById('authError').textContent = result.error.message;
+  } else if (signupMode) {
+    document.getElementById('authError').textContent = 'Account created. Check your email if confirmation is required.';
+  }
+});
+
+document.getElementById('createFamilyForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!supabaseClient || !currentUser) return;
+  const name = document.getElementById('familyName').value.trim();
+  const result = await supabaseClient.rpc('create_family', { family_name: name });
+  if (result.error) {
+    document.getElementById('familyError').textContent = result.error.message;
+  } else {
+    currentFamilyId = result.data;
+    const family = await supabaseClient.from('families').select('name,invite_code').eq('id', currentFamilyId).maybeSingle();
+    closeFamilyModal();
+    await loadFamilyData();
+    if (family.data?.invite_code) alert(`Family created. Invite code: ${family.data.invite_code}`);
+  }
+});
+
+document.getElementById('joinFamilyForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!supabaseClient || !currentUser) return;
+  const code = document.getElementById('familyCode').value.trim();
+  const joined = await supabaseClient.rpc('join_family', { invite_code: code });
+  if (joined.error) {
+    document.getElementById('familyError').textContent = joined.error.message;
+  } else {
+    currentFamilyId = joined.data;
+    closeFamilyModal();
+    await loadFamilyData();
+  }
+});
+
+document.addEventListener('click', async event => {
+  const choreButton = event.target.closest('[data-toggle-chore]');
+  if (choreButton && supabaseClient && currentFamilyId) {
+    const chore = state.chores.find(item => String(item.id) === String(choreButton.dataset.toggleChore));
+    if (chore) await supabaseClient.from('chores').update({ done: chore.done }).eq('id', chore.id).eq('family_id', currentFamilyId);
+  }
+
+  const shoppingButton = event.target.closest('[data-toggle-shopping]');
+  if (shoppingButton && supabaseClient && currentFamilyId) {
+    const item = state.shopping.find(entry => String(entry.id) === String(shoppingButton.dataset.toggleShopping));
+    if (item) await supabaseClient.from('shopping_items').update({ checked: item.checked }).eq('id', item.id).eq('family_id', currentFamilyId);
+  }
+
+  const deleteButton = event.target.closest('[data-delete-shopping]');
+  if (deleteButton && supabaseClient && currentFamilyId) {
+    await supabaseClient.from('shopping_items').delete().eq('id', deleteButton.dataset.deleteShopping).eq('family_id', currentFamilyId);
+  }
+});
+
 renderToday();
 renderCalendar();
 renderChores();
 renderShopping();
 renderChat();
+initializeSupabaseAuth();
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
